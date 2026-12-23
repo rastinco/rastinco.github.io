@@ -9,17 +9,51 @@
 :root{--bg:#0b0b0c;--panel:#151517;--gold:#c9a45c;--muted:#aaa8a3;--line:#2b2a28}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:#f7f4ed;font-family:"Estedad","Vazirmatn",Tahoma,sans-serif;line-height:1.9}a{color:inherit;text-decoration:none}.wrap{width:min(1120px,92%);margin:auto}
 header{border-bottom:1px solid var(--line);position:sticky;top:0;background:#0b0b0cf2;backdrop-filter:blur(12px);z-index:5}.nav{height:72px;display:flex;align-items:center;justify-content:space-between;gap:15px}.logo{font:800 20px Arial;letter-spacing:1px;color:var(--gold);direction:ltr}.logo span{color:#fff}nav{display:flex;gap:22px;color:#ddd;font-size:13px}nav a:hover{color:var(--gold)}.call{border:1px solid var(--gold);color:var(--gold);padding:6px 13px;border-radius:8px;font-size:12px}
-.hero{padding:70px 0 45px;background:radial-gradient(ellipse at 15% 15%,#3b2b142e,transparent 42%),linear-gradient(120deg,#0b0b0c,#111113)}.eyebrow{color:var(--gold);font-size:12px}.hero h1{font-size:clamp(30px,5vw,54px);line-height:1.55;margin:12px 0}.hero h1 em{font-style:normal;color:var(--gold)}.hero p{color:var(--muted);max-width:620px;font-size:14px}.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}.btn{display:inline-block;padding:9px 19px;border-radius:8px;background:var(--gold);color:#17130c;font-weight:700;border:1px solid var(--gold);cursor:pointer;font-family:inherit}.btn.ghost{background:transparent;color:#eee;border-color:#4a4a4d}
-.section{padding:44px 0}.section-head{display:flex;align-items:end;justify-content:space-between;gap:15px;margin-bottom:20px}.section h2{font-size:23px;margin:0}.section-head p{color:var(--muted);font-size:12px;margin:4px 0}.filters{display:flex;gap:8px;flex-wrap:wrap}.filter{font-family:inherit;background:#171719;color:#ddd;border:1px solid var(--line);border-radius:7px;padding:7px 13px;cursor:pointer}.filter.active,.filter:hover{border-color:var(--gold);color:var(--gold)}
+.hero{min-height:calc(100svh - 72px);display:flex;align-items:center;padding:80px 0 70px;position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(90deg,rgba(5,5,6,.94) 0%,rgba(5,5,6,.72) 48%,rgba(5,5,6,.25) 100%),url("https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=2200&q=85") center/cover no-repeat}
+.hero:after{content:"";position:absolute;inset:auto 0 0;height:150px;background:linear-gradient(transparent,var(--bg));z-index:-1}
+.hero .wrap{position:relative;z-index:1}.hero .eyebrow{letter-spacing:1px}.hero h1{max-width:760px;text-shadow:0 4px 24px #000}.hero p{color:#e0ddd7;max-width:580px}
+.hero .actions .btn{box-shadow:0 8px 28px #0005}
+.eyebrow{color:var(--gold);font-size:12px}.hero h1{font-size:clamp(30px,5vw,54px);line-height:1.55;margin:12px 0}.hero h1 em{font-style:normal;color:var(--gold)}.hero p{color:var(--muted);max-width:620px;font-size:14px}.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}.btn{display:inline-block;padding:9px 19px;border-radius:8px;background:var(--gold);color:#17130c;font-weight:700;border:1px solid var(--gold);cursor:pointer;font-family:inherit}.btn.ghost{background:transparent;color:#eee;border-color:#4a4a4d}
+.section{padding:76px 0;scroll-margin-top:82px}
+.section-head{margin-bottom:26px}
+.cinematic{min-height:72vh;display:flex;align-items:center;position:relative;isolation:isolate;overflow:hidden;background-position:center;background-size:cover}
+.cinematic:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(5,5,6,.92),rgba(5,5,6,.42));z-index:-1}
+.cinematic .wrap{padding-top:70px;padding-bottom:70px}
+.cinematic h2{font-size:clamp(28px,5vw,48px);max-width:620px;line-height:1.6}
+.cinematic p{max-width:520px;color:#ddd}
+.cinematic.estate-scene{background-image:url("https://images.unsplash.com/photo-1600595965784-5a8b2f3f7f5a?auto=format&fit=crop&w=2000&q=85")}
+.cinematic.car-scene{background-image:url("https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=2000&q=85")}
+.reveal{opacity:0;transform:translateY(34px);transition:opacity .8s ease,transform .8s cubic-bezier(.2,.7,.2,1)}
+.reveal.is-visible{opacity:1;transform:translateY(0)}
+.card{transition:transform .35s ease,border-color .35s ease,box-shadow .35s ease}
+.card:hover{transform:translateY(-7px);border-color:#80683d;box-shadow:0 18px 45px #0006}
+.section-head{display:flex;align-items:end;justify-content:space-between;gap:15px;margin-bottom:20px}.section h2{font-size:23px;margin:0}.section-head p{color:var(--muted);font-size:12px;margin:4px 0}.filters{display:flex;gap:8px;flex-wrap:wrap}.filter{font-family:inherit;background:#171719;color:#ddd;border:1px solid var(--line);border-radius:7px;padding:7px 13px;cursor:pointer}.filter.active,.filter:hover{border-color:var(--gold);color:var(--gold)}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}.photo{height:190px;background:linear-gradient(135deg,#292521,#121212);display:grid;place-items:center;overflow:hidden;position:relative}.photo img{width:100%;height:100%;object-fit:cover}.tag{position:absolute;top:10px;right:10px;background:var(--gold);color:#17130c;padding:2px 10px;border-radius:5px;font-size:11px;font-weight:700}.card-body{padding:15px}.card h3{font-size:15px;margin:0 0 5px}.desc{font-size:12px;color:var(--muted);margin:0 0 12px}.meta{display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding-top:10px;color:#bbb;font-size:11px}.price{color:var(--gold);font-weight:700;font-size:13px}.empty{grid-column:1/-1;text-align:center;padding:32px;color:var(--muted);border:1px dashed var(--line);border-radius:10px}
 .about{background:#111113;border-block:1px solid var(--line)}.about-grid{display:grid;grid-template-columns:1.2fr 1fr;gap:35px;align-items:center}.about p{color:var(--muted);font-size:13px}.about-box{border:1px solid #4b3d26;border-radius:12px;padding:22px;background:linear-gradient(145deg,#211b12,#111113)}.about-box strong{color:var(--gold);font:700 24px Arial;letter-spacing:2px;direction:ltr;display:block}
 footer{padding:25px 0;color:#888;font-size:11px}.foot{display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap}
-@media(max-width:760px){nav{display:none}.grid{grid-template-columns:1fr 1fr}.about-grid{grid-template-columns:1fr}.hero{padding-top:45px}}@media(max-width:480px){.grid{grid-template-columns:1fr}.section-head{align-items:start;flex-direction:column}.photo{height:175px}.nav{height:64px}}
+@media(max-width:760px){nav{display:none}.grid{grid-template-columns:1fr 1fr}.about-grid{grid-template-columns:1fr}.hero{min-height:calc(100svh - 64px);padding-top:45px;background-position:58% center}.cinematic{min-height:62vh;background-position:58% center}}@media(max-width:480px){.grid{grid-template-columns:1fr}.section-head{align-items:start;flex-direction:column}.photo{height:175px}.nav{height:64px}.hero h1{font-size:34px}.hero p{font-size:13px}.section{padding:56px 0}.cinematic{min-height:58vh}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.reveal{opacity:1;transform:none;transition:none}.card{transition:none}}
 </style></head><body>
 <header><div class="wrap nav"><a class="logo" href="#">RASTIN <span>GROUP</span></a><nav><a href="#home">صفحه اصلی</a><a href="#listings">آگهی‌ها</a><a href="#listings" data-jump="estate">املاک</a><a href="#listings" data-jump="car">خودرو</a><a href="#about">درباره ما</a></nav><a class="call" href="tel:09124418809">تماس: ۰۹۱۲۴۴۱۸۸۰۹</a></div></header>
 <main id="home"><section class="hero"><div class="wrap"><div class="eyebrow">مرجع آگهی‌های منتخب املاک و خودرو</div><h1>انتخاب‌های خاص،<br><em>معاملاتی مطمئن‌تر.</em></h1><p>مجموعه‌ای منتخب از آگهی‌های املاک و خودرو؛ با مشخصات روشن و امکان ارتباط مستقیم برای دریافت اطلاعات بیشتر.</p><div class="actions"><a class="btn" href="#listings">مشاهده آگهی‌ها</a><a class="btn ghost" href="tel:09124418809">ارتباط با ما</a></div></div></section>
-<section class="section wrap" id="listings"><div class="section-head"><div><h2>آگهی‌های منتخب</h2><p>برای دریافت اطلاعات بیشتر و هماهنگی بازدید، تماس بگیرید.</p></div><div class="filters"><button class="filter active" data-kind="all">همه آگهی‌ها</button><button class="filter" data-kind="estate">املاک</button><button class="filter" data-kind="car">خودرو</button></div></div><div class="grid" id="cards"><div class="empty">در حال دریافت آگهی‌ها…</div></div></section>
-<section class="section about" id="about"><div class="wrap about-grid"><div><div class="eyebrow">درباره راستین گروپ</div><h2>سادگی در جست‌وجو؛ شفافیت در انتخاب</h2><p>آگهی‌های منتخب املاک و خودرو در فضایی ساده و منظم ارائه می‌شوند. برای دریافت اطلاعات تکمیلی هر آگهی، مستقیماً با مجموعه تماس بگیرید.</p><a class="btn" href="tel:09124418809">تماس با مجموعه</a></div><div class="about-box"><strong>RASTIN GROUP</strong><p>املاک و خودرو</p><hr style="border:0;border-top:1px solid #4b3d26"><p>شماره تماس<br><b style="color:#fff;font-size:18px">۰۹۱۲۴۴۱۸۸۰۹</b></p></div></div></section></main>
+<section class="cinematic car-scene">
+  <div class="wrap reveal">
+    <div class="eyebrow">RASTIN GROUP | AUTOMOTIVE</div>
+    <h2>انتخابی فراتر از انتظار؛ تجربه‌ای در سطحی متفاوت</h2>
+    <p>در میان خودروهای خاص و فرصت‌های منتخب، انتخاب بعدی خود را با اطمینان پیدا کنید.</p>
+    <a class="btn" href="#listings" data-jump="car">مشاهده خودروها</a>
+  </div>
+</section>
+<section class="cinematic estate-scene">
+  <div class="wrap reveal">
+    <div class="eyebrow">RASTIN GROUP | REAL ESTATE</div>
+    <h2>خانه‌ای برای رویاهای بزرگ‌تر</h2>
+    <p>نگاهی تازه به فرصت‌های منتخب ملکی؛ با اطلاعات شفاف و ارتباط مستقیم.</p>
+    <a class="btn" href="#listings" data-jump="estate">مشاهده املاک</a>
+  </div>
+</section>
+<section class="section wrap reveal" id="listings"><div class="section-head"><div><h2>آگهی‌های منتخب</h2><p>برای دریافت اطلاعات بیشتر و هماهنگی بازدید، تماس بگیرید.</p></div><div class="filters"><button class="filter active" data-kind="all">همه آگهی‌ها</button><button class="filter" data-kind="estate">املاک</button><button class="filter" data-kind="car">خودرو</button></div></div><div class="grid" id="cards"><div class="empty">در حال دریافت آگهی‌ها…</div></div></section>
+<section class="section about reveal" id="about"><div class="wrap about-grid"><div><div class="eyebrow">درباره راستین گروپ</div><h2>سادگی در جست‌وجو؛ شفافیت در انتخاب</h2><p>آگهی‌های منتخب املاک و خودرو در فضایی ساده و منظم ارائه می‌شوند. برای دریافت اطلاعات تکمیلی هر آگهی، مستقیماً با مجموعه تماس بگیرید.</p><a class="btn" href="tel:09124418809">تماس با مجموعه</a></div><div class="about-box"><strong>RASTIN GROUP</strong><p>املاک و خودرو</p><hr style="border:0;border-top:1px solid #4b3d26"><p>شماره تماس<br><b style="color:#fff;font-size:18px">۰۹۱۲۴۴۱۸۸۰۹</b></p></div></div></section></main>
 <footer><div class="wrap foot"><span>© راستین گروپ</span><a href="admin.html">ورود مدیر</a><span>املاک و خودرو | ارتباط مستقیم</span></div></footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script>
 <script>
@@ -33,5 +67,17 @@ function render(kind='all'){const rows=listings.filter(x=>kind==='all'||x.catego
 async function load(){if(!supabaseClient){cards.innerHTML='<div class="empty">اتصال پایگاه داده هنوز تنظیم نشده است. پس از تکمیل راه‌اندازی، آگهی‌ها اینجا نمایش داده می‌شوند.</div>';return;}const {data,error}=await supabaseClient.from('listings').select('*').eq('is_published',true).order('created_at',{ascending:false});if(error){cards.innerHTML='<div class="empty">دریافت آگهی‌ها با خطا روبه‌رو شد. تنظیمات پایگاه داده را بررسی کنید.</div>';return;}listings=data||[];render();}
 document.querySelectorAll('.filter').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.filter').forEach(x=>x.classList.remove('active'));b.classList.add('active');render(b.dataset.kind);}));
 document.querySelectorAll('[data-jump]').forEach(a=>a.addEventListener('click',()=>{const k=a.dataset.jump;document.querySelectorAll('.filter').forEach(x=>{x.classList.toggle('active',x.dataset.kind===k)});render(k);}));
+const revealItems=document.querySelectorAll('.reveal');
+if('IntersectionObserver' in window){
+  const revealObserver=new IntersectionObserver(entries=>{
+    entries.forEach(entry=>{
+      if(entry.isIntersecting){
+        entry.target.classList.add('is-visible');
+        revealObserver.unobserve(entry.target);
+      }
+    });
+  },{threshold:.12});
+  revealItems.forEach(el=>revealObserver.observe(el));
+}else{revealItems.forEach(el=>el.classList.add('is-visible'));}
 load();
 </script></body></html>
