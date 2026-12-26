@@ -322,19 +322,22 @@ const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entr
   if(!['image/jpeg','image/png','image/webp'].includes(file.type)){setStatus('فرمت تصویر باید JPG، PNG یا WEBP باشد.');return;}
   if(file.size>5*1024*1024){setStatus('حجم تصویر نباید بیشتر از ۵ مگابایت باشد.');return;}
   button.disabled=true;button.textContent='در حال ارسال…';setStatus('در حال ثبت اطلاعات و تصویر آگهی…');
-  let imagePath=null;
+  let imagePath=null;let stage='آماده‌سازی درخواست';
   try{
+   stage='بارگذاری تصویر در فضای public-submissions';
    imagePath='incoming/'+crypto.randomUUID()+'.'+(file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg');
    const {error:uploadError}=await supabaseClient.storage.from('public-submissions').upload(imagePath,file,{upsert:false,contentType:file.type});
    if(uploadError)throw uploadError;
    const imageUrl=supabaseClient.storage.from('public-submissions').getPublicUrl(imagePath).data.publicUrl;
    const payload={category:document.getElementById('publicCategory').value,title:document.getElementById('publicTitle').value.trim(),price:document.getElementById('publicPrice').value.trim(),details:collectExtraFields(document.getElementById('publicCategory').value),description:document.getElementById('publicDescription').value.trim(),contact_phone:phone,image_url:imageUrl,image_path:imagePath,status:'pending'};
+   stage='ذخیره اطلاعات در جدول public_ad_submissions';
    const {error:insertError}=await supabaseClient.from('public_ad_submissions').insert(payload);
    if(insertError)throw insertError;
    form.reset();setStatus('آگهی شما با موفقیت ارسال شد و پس از بررسی مدیریت، در سایت منتشر خواهد شد.');
   }catch(err){
    if(imagePath){try{await supabaseClient.storage.from('public-submissions').remove([imagePath]);}catch(_){}}
-   setStatus('ارسال آگهی انجام نشد. لطفاً اتصال اینترنت یا تنظیمات ثبت آگهی را بررسی کنید.');
+   const reason=err&&err.message?err.message:String(err||'خطای نامشخص');
+   setStatus('خطا در مرحله «'+stage+'»: '+reason+(err&&err.code?' (کد: '+err.code+')':''));
   }finally{button.disabled=false;button.textContent='ارسال آگهی برای بررسی';}
  });
 })();
