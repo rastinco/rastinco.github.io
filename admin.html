@@ -67,27 +67,41 @@ async function loadSubmissions(){
 }
 const _loadListingsOriginal=loadListings;
 loadListings=async function(){await _loadListingsOriginal();await loadSubmissions();};
+const approvingSubmissions=new Set();
 window.approveSubmission=async id=>{
- const x=window._submissions?.find(v=>v.id===id);if(!x||!currentUser)return;
+ const x=window._submissions?.find(v=>v.id===id);if(!x||!currentUser||approvingSubmissions.has(id))return;
  if(!confirm('این آگهی تأیید و در سایت منتشر شود؟'))return;
- msg('dashMsg','در حال انتشار آگهی ارسالی…');
- let image_url=x.image_url||null,image_path=null;
- if(x.image_path){
-  const {data:blob,error:downloadError}=await client.storage.from('public-submissions').download(x.image_path);
-  if(downloadError){msg('dashMsg','دریافت تصویر ناموفق بود: '+downloadError.message);return;}
-  const ext=x.image_path.split('.').pop()||'jpg';image_path=`${currentUser.id}/${crypto.randomUUID()}.${ext}`;
-  const {error:uploadError}=await client.storage.from('listing-images').upload(image_path,blob,{upsert:false,contentType:blob.type||'image/jpeg'});
-  if(uploadError){msg('dashMsg','انتقال تصویر به فضای آگهی‌ها ناموفق بود: '+uploadError.message);return;}
-  image_url=client.storage.from('listing-images').getPublicUrl(image_path).data.publicUrl;
+ approvingSubmissions.add(id);
+ const approvalButton=[...document.querySelectorAll('.submission-card button')].find(b=>b.getAttribute('onclick')===`approveSubmission('${id}')`);
+ if(approvalButton){approvalButton.disabled=true;approvalButton.textContent='در حال انتشار…';}
+ try{
+  let image_url=x.image_url||null,image_path=null;
+  if(x.image_path){
+   msg('dashMsg','مرحله ۱ از ۴: در حال دریافت تصویر آگهی…');
+   const {data:blob,error:downloadError}=await client.storage.from('public-submissions').download(x.image_path);
+   if(downloadError){msg('dashMsg','دریافت تصویر ناموفق بود: '+downloadError.message);return;}
+   const ext=x.image_path.split('.').pop()||'jpg';image_path=`${currentUser.id}/${crypto.randomUUID()}.${ext}`;
+   msg('dashMsg','مرحله ۲ از ۴: در حال انتقال تصویر به فضای آگهی‌ها…');
+   const {error:uploadError}=await client.storage.from('listing-images').upload(image_path,blob,{upsert:false,contentType:blob.type||'image/jpeg'});
+   if(uploadError){msg('dashMsg','انتقال تصویر به فضای آگهی‌ها ناموفق بود: '+uploadError.message);return;}
+   image_url=client.storage.from('listing-images').getPublicUrl(image_path).data.publicUrl;
+  }
+  const payload={category:x.category,title:x.title,description:x.description||'',details:x.details||'',price:x.price||'',image_url,image_path,is_published:true,is_sold:false,created_by:currentUser.id};
+  msg('dashMsg','مرحله ۳ از ۴: در حال ثبت آگهی در سایت…');
+  const {error:insertError}=await client.from('listings').insert(payload);
+  if(insertError){if(image_path)await client.storage.from('listing-images').remove([image_path]);msg('dashMsg','انتشار انجام نشد: '+insertError.message);return;}
+  msg('dashMsg','مرحله ۴ از ۴: آگهی ثبت شد؛ در حال نهایی‌کردن تأیید درخواست…');
+  const {error:updateError}=await client.from('public_ad_submissions').update({status:'approved',reviewed_at:new Date().toISOString()}).eq('id',id);
+  if(updateError){msg('dashMsg','آگهی منتشر شد، اما وضعیت درخواست به‌روزرسانی نشد: '+updateError.message);await loadSubmissions();return;}
+  if(x.image_path){msg('dashMsg','در حال پاک‌سازی تصویر موقت…');await client.storage.from('public-submissions').remove([x.image_path]);}
+  msg('dashMsg','آگهی با موفقیت تأیید و منتشر شد. شماره تماس ثبت‌کننده در سایت نمایش داده نمی‌شود.');
+  await loadListings();
+ }catch(error){
+  msg('dashMsg','در اجرای عملیات تأیید خطا رخ داد: '+(error?.message||String(error)));
+ }finally{
+  approvingSubmissions.delete(id);
+  if(approvalButton&&approvalButton.isConnected){approvalButton.disabled=false;approvalButton.textContent='تأیید و انتشار';}
  }
- const payload={category:x.category,title:x.title,description:x.description||'',details:x.details||'',price:x.price||'',image_url,image_path,is_published:true,is_sold:false,created_by:currentUser.id};
- const {error:insertError}=await client.from('listings').insert(payload);
- if(insertError){if(image_path)await client.storage.from('listing-images').remove([image_path]);msg('dashMsg','انتشار انجام نشد: '+insertError.message);return;}
- const {error:updateError}=await client.from('public_ad_submissions').update({status:'approved',reviewed_at:new Date().toISOString()}).eq('id',id);
- if(updateError){msg('dashMsg','آگهی منتشر شد، اما وضعیت درخواست به‌روزرسانی نشد: '+updateError.message);await loadSubmissions();return;}
- if(x.image_path)await client.storage.from('public-submissions').remove([x.image_path]);
- msg('dashMsg','آگهی با موفقیت تأیید و منتشر شد. شماره تماس ثبت‌کننده در سایت نمایش داده نمی‌شود.');
- await loadListings();
 };
 window.rejectSubmission=async id=>{
  if(!confirm('این درخواست رد شود؟'))return;
