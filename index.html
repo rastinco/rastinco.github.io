@@ -278,7 +278,7 @@ footer{border-top:1px solid #ffffff12}
 <div class="modal" id="detailModal" aria-hidden="true"><div class="modal-box"><button class="close" id="closeModal" aria-label="بستن">×</button><img class="modal-photo" id="modalPhoto" alt="تصویر آگهی"><div class="modal-content"><div class="kicker" id="modalType"></div><h3 id="modalTitle"></h3><div class="detail-line" id="modalMeta"></div><p id="modalDescription"></p><a class="btn" href="tel:09124418809">ارتباط برای این آگهی</a></div></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script>
 <script>
-const cfg=window.RASTIN_CONFIG||{};const ready=cfg.supabaseUrl&&cfg.supabaseAnonKey&&!cfg.supabaseUrl.startsWith('YOUR_')&&!cfg.supabaseAnonKey.startsWith('YOUR_');let supabaseClient=null;if(ready&&window.supabase)supabaseClient=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+const cfg=window.RASTIN_CONFIG||{};const ready=cfg.supabaseUrl&&cfg.supabaseAnonKey&&!cfg.supabaseUrl.startsWith('YOUR_')&&!cfg.supabaseAnonKey.startsWith('YOUR_');let supabaseClient=null;if(ready&&window.supabase)supabaseClient=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey);
 const cards=document.getElementById('cards');let listings=[];function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function formatListingDetails(raw){if(!raw)return '';if(String(raw).startsWith('RGF1:')){try{const v=JSON.parse(String(raw).slice(5));const labels={area:'متراژ',yearBuilt:'سال ساخت',bedrooms:'تعداد اتاق خواب',floor:'طبقه',floors:'تعداد طبقات ساختمان',dealType:'نوع معامله',brandModel:'برند و مدل',mileage:'کارکرد',color:'رنگ',gearbox:'نوع گیربکس',bodyStatus:'وضعیت بدنه',insurance:'وضعیت بیمه'};return Object.entries(v).map(([k,val])=>labels[k]?labels[k]+' : '+val:'').filter(Boolean).join(' · ');}catch(_){return '';}}return raw;}
 function showDetail(x){document.getElementById('modalPhoto').src=x.image_url||'';document.getElementById('modalTitle').textContent=x.title||'';document.getElementById('modalType').textContent=(x.category==='estate'?'REAL ESTATE · املاک':'AUTOMOTIVE · خودرو')+(x.is_sold?' · فروخته شده':'');document.getElementById('modalMeta').textContent=[formatListingDetails(x.details),x.price||'توافقی'].filter(Boolean).join('  ·  ');document.getElementById('modalDescription').textContent=x.description||'برای دریافت اطلاعات بیشتر با مجموعه تماس بگیرید.';document.getElementById('detailModal').classList.add('open');document.body.style.overflow='hidden';}
@@ -322,20 +322,24 @@ const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entr
   if(!['image/jpeg','image/png','image/webp'].includes(file.type)){setStatus('فرمت تصویر باید JPG، PNG یا WEBP باشد.');return;}
   if(file.size>5*1024*1024){setStatus('حجم تصویر نباید بیشتر از ۵ مگابایت باشد.');return;}
   button.disabled=true;button.textContent='در حال ارسال…';setStatus('در حال ثبت اطلاعات و تصویر آگهی…');
-  let imagePath=null;let stage='آماده‌سازی درخواست';
+  let imagePath=null;let stage='آماده‌سازی درخواست';let uploadCompleted=false;
   try{
    stage='بارگذاری تصویر در فضای public-submissions';
-   imagePath='incoming/'+crypto.randomUUID()+'.'+(file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg');
-   const {error:uploadError}=await supabaseClient.storage.from('public-submissions').upload(imagePath,file,{upsert:false,contentType:file.type});
+   imagePath='incoming/'+(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+'-'+Math.random().toString(36).slice(2))+'.'+(file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg');
+   // Public submissions use a separate client without any saved administrator session.
+   const publicClient=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+   const {error:uploadError}=await publicClient.storage.from('public-submissions').upload(imagePath,file,{upsert:false,contentType:file.type});
    if(uploadError)throw uploadError;
-   const imageUrl=supabaseClient.storage.from('public-submissions').getPublicUrl(imagePath).data.publicUrl;
+   uploadCompleted=true;
+   const imageUrl=publicClient.storage.from('public-submissions').getPublicUrl(imagePath).data.publicUrl;
    const payload={category:document.getElementById('publicCategory').value,title:document.getElementById('publicTitle').value.trim(),price:document.getElementById('publicPrice').value.trim(),details:collectExtraFields(document.getElementById('publicCategory').value),description:document.getElementById('publicDescription').value.trim(),contact_phone:phone,image_url:imageUrl,image_path:imagePath,status:'pending'};
    stage='ذخیره اطلاعات در جدول public_ad_submissions';
-   const {error:insertError}=await supabaseClient.from('public_ad_submissions').insert(payload);
+   const {error:insertError}=await publicClient.from('public_ad_submissions').insert(payload);
    if(insertError)throw insertError;
    form.reset();setStatus('آگهی شما با موفقیت ارسال شد و پس از بررسی مدیریت، در سایت منتشر خواهد شد.');
   }catch(err){
-   if(imagePath){try{await supabaseClient.storage.from('public-submissions').remove([imagePath]);}catch(_){}}
+   // Never wait for a delete request that anonymous visitors are not permitted to perform.
+   // If the upload itself failed, there is no uploaded object to clean up.
    const reason=err&&err.message?err.message:String(err||'خطای نامشخص');
    setStatus('خطا در مرحله «'+stage+'»: '+reason+(err&&err.code?' (کد: '+err.code+')':''));
   }finally{button.disabled=false;button.textContent='ارسال آگهی برای بررسی';}
