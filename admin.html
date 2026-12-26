@@ -52,7 +52,18 @@ async function loadListings(){const {data,error}=await client.from('listings').s
 window.toggleSold=async(id,sold)=>{const {error}=await client.from('listings').update({is_sold:sold}).eq('id',id);if(error){msg('dashMsg','تغییر وضعیت فروش انجام نشد: '+error.message);return;}msg('dashMsg',sold?'آگهی به‌عنوان فروخته‌شده ثبت شد.':'وضعیت فروخته‌شده لغو شد.');await loadListings();};
 window.editListing=id=>{const x=window._listings.find(v=>v.id===id);if(!x)return;$('editId').value=x.id;$('category').value=x.category;$('title').value=x.title;$('description').value=x.description||'';renderExtra(x.category,parseExtra(x.details));$('price').value=x.price||'';$('published').checked=!!x.is_published;$('sold').checked=!!x.is_sold;$('saveBtn').textContent='ذخیره تغییرات';window.scrollTo({top:0,behavior:'smooth'});};
 window.deleteListing=async id=>{if(!confirm('این آگهی حذف شود؟'))return;const x=window._listings.find(v=>v.id===id);const {error}=await client.from('listings').delete().eq('id',id);if(error){msg('dashMsg','حذف انجام نشد: '+error.message);return;}if(x?.image_path)await client.storage.from('listing-images').remove([x.image_path]);msg('dashMsg','آگهی حذف شد.');await loadListings();};
-$('listingForm').onsubmit=async e=>{e.preventDefault();if(!client||!currentUser)return;msg('dashMsg','در حال ذخیره آگهی…');let image_url=null,image_path=null;const old=window._listings?.find(x=>x.id===$('editId').value);if(old){image_url=old.image_url;image_path=old.image_path;}const file=$('photo').files[0];if(file){const ext=(file.name.split('.').pop()||'jpg').toLowerCase();image_path=`${currentUser.id}/${crypto.randomUUID()}.${ext}`;const {error:upErr}=await client.storage.from('listing-images').upload(image_path,file,{upsert:false,contentType:file.type});if(upErr){msg('dashMsg','بارگذاری تصویر ناموفق بود: '+upErr.message);return;}image_url=client.storage.from('listing-images').getPublicUrl(image_path).data.publicUrl;}
+// Reduce large ad images in the browser before sending them to Storage.
+async function optimizeAdImage(source){
+ try{
+  const bitmap=await createImageBitmap(source);const maxSide=1600,scale=Math.min(1,maxSide/Math.max(bitmap.width,bitmap.height));
+  if(source.size<=400*1024&&scale===1){bitmap.close?.();return {blob:source,ext:source.type==='image/png'?'png':source.type==='image/webp'?'webp':'jpg',mime:source.type||'image/jpeg'};}
+  const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+  canvas.getContext('2d',{alpha:false}).drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close?.();
+  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.82));
+  return blob?{blob,ext:'jpg',mime:'image/jpeg'}:{blob:source,ext:source.type==='image/png'?'png':source.type==='image/webp'?'webp':'jpg',mime:source.type||'image/jpeg'};
+ }catch(_){return {blob:source,ext:source.type==='image/png'?'png':source.type==='image/webp'?'webp':'jpg',mime:source.type||'image/jpeg'};}
+}
+$('listingForm').onsubmit=async e=>{e.preventDefault();if(!client||!currentUser)return;msg('dashMsg','در حال ذخیره آگهی…');let image_url=null,image_path=null;const old=window._listings?.find(x=>x.id===$('editId').value);if(old){image_url=old.image_url;image_path=old.image_path;}const file=$('photo').files[0];if(file){msg('dashMsg','در حال بهینه‌سازی و بارگذاری تصویر…');const optimized=await optimizeAdImage(file);image_path=`${currentUser.id}/${crypto.randomUUID()}.${optimized.ext}`;const {error:upErr}=await client.storage.from('listing-images').upload(image_path,optimized.blob,{upsert:false,contentType:optimized.mime});if(upErr){msg('dashMsg','بارگذاری تصویر ناموفق بود: '+upErr.message);return;}image_url=client.storage.from('listing-images').getPublicUrl(image_path).data.publicUrl;}
 const payload={category:$('category').value,title:$('title').value.trim(),description:$('description').value.trim(),details:buildExtra($('category').value),price:$('price').value.trim(),image_url,image_path,is_published:$('published').checked,is_sold:$('sold').checked,created_by:currentUser.id};let result;if($('editId').value){result=await client.from('listings').update(payload).eq('id',$('editId').value);}else{result=await client.from('listings').insert(payload);}if(result.error){msg('dashMsg','ذخیره انجام نشد: '+result.error.message);return;}msg('dashMsg','آگهی با موفقیت ذخیره شد.');$('listingForm').reset();$('editId').value='';renderExtra($('category').value);$('saveBtn').textContent='ثبت آگهی';$('published').checked=true;$('sold').checked=false;await loadListings();};
 $('resetBtn').onclick=()=>{$('listingForm').reset();$('editId').value='';renderExtra($('category').value);$('saveBtn').textContent='ثبت آگهی';$('published').checked=true;$('sold').checked=false;};
 
@@ -80,9 +91,9 @@ window.approveSubmission=async id=>{
    msg('dashMsg','مرحله ۱ از ۴: در حال دریافت تصویر آگهی…');
    const {data:blob,error:downloadError}=await client.storage.from('public-submissions').download(x.image_path);
    if(downloadError){msg('dashMsg','دریافت تصویر ناموفق بود: '+downloadError.message);return;}
-   const ext=x.image_path.split('.').pop()||'jpg';image_path=`${currentUser.id}/${crypto.randomUUID()}.${ext}`;
-   msg('dashMsg','مرحله ۲ از ۴: در حال انتقال تصویر به فضای آگهی‌ها…');
-   const {error:uploadError}=await client.storage.from('listing-images').upload(image_path,blob,{upsert:false,contentType:blob.type||'image/jpeg'});
+   msg('dashMsg','مرحله ۲ از ۴: در حال بهینه‌سازی و انتقال تصویر به فضای آگهی‌ها…');
+   const optimized=await optimizeAdImage(blob);image_path=`${currentUser.id}/${crypto.randomUUID()}.${optimized.ext}`;
+   const {error:uploadError}=await client.storage.from('listing-images').upload(image_path,optimized.blob,{upsert:false,contentType:optimized.mime});
    if(uploadError){msg('dashMsg','انتقال تصویر به فضای آگهی‌ها ناموفق بود: '+uploadError.message);return;}
    image_url=client.storage.from('listing-images').getPublicUrl(image_path).data.publicUrl;
   }

@@ -328,6 +328,19 @@ const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entr
  }
  document.getElementById('publicCategory').addEventListener('change',e=>renderExtraFields(e.target.value));
  renderExtraFields(document.getElementById('publicCategory').value);
+ // Optimize large photos locally before upload; no server or database changes.
+ async function optimizeAdImage(source){
+  try{
+   const bitmap=await createImageBitmap(source);
+   const maxSide=1600,scale=Math.min(1,maxSide/Math.max(bitmap.width,bitmap.height));
+   if(source.size<=400*1024&&scale===1){bitmap.close?.();return {blob:source,ext:source.type==='image/png'?'png':source.type==='image/webp'?'webp':'jpg',mime:source.type||'image/jpeg'};}
+   const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+   const ctx=canvas.getContext('2d',{alpha:false});ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close?.();
+   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.82));
+   if(!blob) return {blob:source,ext:source.type==='image/png'?'png':source.type==='image/webp'?'webp':'jpg',mime:source.type||'image/jpeg'};
+   return {blob,ext:'jpg',mime:'image/jpeg'};
+  }catch(_){return {blob:source,ext:source.type==='image/png'?'png':source.type==='image/webp'?'webp':'jpg',mime:source.type||'image/jpeg'};}
+ }
  form.addEventListener('submit',async e=>{
   e.preventDefault();
   if(!supabaseClient){setStatus('ثبت آگهی در حال حاضر امکان‌پذیر نیست؛ لطفاً بعداً تلاش کنید.');return;}
@@ -342,11 +355,12 @@ const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entr
   button.disabled=true;button.textContent='در حال ارسال…';setStatus('در حال ثبت اطلاعات و تصویر آگهی…');
   let imagePath=null;let stage='آماده‌سازی درخواست';let uploadCompleted=false;
   try{
-   stage='بارگذاری تصویر در فضای public-submissions';
-   imagePath='incoming/'+(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+'-'+Math.random().toString(36).slice(2))+'.'+(file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg');
+   stage='بهینه‌سازی تصویر و بارگذاری در فضای public-submissions';
+   const optimized=await optimizeAdImage(file);
+   imagePath='incoming/'+(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+'-'+Math.random().toString(36).slice(2))+'.'+optimized.ext;
    // Public submissions use a separate client without any saved administrator session.
    const publicClient=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
-   const {error:uploadError}=await publicClient.storage.from('public-submissions').upload(imagePath,file,{upsert:false,contentType:file.type});
+   const {error:uploadError}=await publicClient.storage.from('public-submissions').upload(imagePath,optimized.blob,{upsert:false,contentType:optimized.mime});
    if(uploadError)throw uploadError;
    uploadCompleted=true;
    const imageUrl=publicClient.storage.from('public-submissions').getPublicUrl(imagePath).data.publicUrl;
