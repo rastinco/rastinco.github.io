@@ -261,7 +261,7 @@ footer{border-top:1px solid #ffffff12}
 <div class="user-submit-field"><label for="publicCategory">دسته‌بندی آگهی</label><select id="publicCategory" required><option value="estate">املاک</option><option value="car">خودرو</option></select></div>
 <div class="user-submit-field"><label for="publicTitle">عنوان آگهی</label><input id="publicTitle" maxlength="120" required placeholder="مثلاً آپارتمان ۱۲۰ متری"></div>
 <div class="user-submit-field"><label for="publicPrice">قیمت</label><input id="publicPrice" maxlength="80" placeholder="مثلاً ۸ میلیارد تومان / توافقی"></div>
-<div class="user-submit-field"><label for="publicDetails">مشخصات کوتاه</label><input id="publicDetails" maxlength="180" placeholder="مثلاً ۱۲۰ متر · ۲ خواب"></div>
+<div id="publicExtraFields" class="user-submit-field full" style="display:grid;grid-template-columns:1fr 1fr;gap:14px"></div>
 <div class="user-submit-field full"><label for="publicDescription">توضیحات آگهی</label><textarea id="publicDescription" maxlength="3000" placeholder="توضیحات و جزئیات بیشتر درباره ملک یا خودرو"></textarea></div>
 <div class="user-submit-field"><label for="publicPhone">شماره تماس شما</label><input id="publicPhone" type="tel" inputmode="tel" maxlength="20" required placeholder="مثلاً ۰۹۱۲۱۲۳۴۵۶۷"></div>
 <div class="user-submit-field"><label for="publicPhoto">تصویر آگهی</label><input id="publicPhoto" type="file" accept="image/jpeg,image/png,image/webp" required></div>
@@ -280,8 +280,9 @@ footer{border-top:1px solid #ffffff12}
 <script>
 const cfg=window.RASTIN_CONFIG||{};const ready=cfg.supabaseUrl&&cfg.supabaseAnonKey&&!cfg.supabaseUrl.startsWith('YOUR_')&&!cfg.supabaseAnonKey.startsWith('YOUR_');let supabaseClient=null;if(ready&&window.supabase)supabaseClient=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey);
 const cards=document.getElementById('cards');let listings=[];function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function showDetail(x){document.getElementById('modalPhoto').src=x.image_url||'';document.getElementById('modalTitle').textContent=x.title||'';document.getElementById('modalType').textContent=(x.category==='estate'?'REAL ESTATE · املاک':'AUTOMOTIVE · خودرو')+(x.is_sold?' · فروخته شده':'');document.getElementById('modalMeta').textContent=[x.details,x.price||'توافقی'].filter(Boolean).join('  ·  ');document.getElementById('modalDescription').textContent=x.description||'برای دریافت اطلاعات بیشتر با مجموعه تماس بگیرید.';document.getElementById('detailModal').classList.add('open');document.body.style.overflow='hidden';}
-function render(kind='all'){const rows=listings.filter(x=>kind==='all'||x.category===kind);if(!rows.length){cards.innerHTML='<div class="empty">فعلاً آگهی‌ای برای نمایش ثبت نشده است.</div>';return;}cards.innerHTML=rows.map((x,i)=>`<article class="card reveal visible" data-index="${i}"><div class="photo">${x.image_url?`<img src="${esc(x.image_url)}" alt="${esc(x.title)}" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'">`: ''}<span class="tag">${x.category==='estate'?'املاک':'خودرو'}</span>${x.is_sold?'<span class="sold-badge">فروخته شد</span>':''}</div><div class="card-body"><h3>${esc(x.title)}</h3><div class="meta"><span>${esc(x.details||'مشخصات بیشتر در صفحه آگهی')}</span><span class="price">${esc(x.price||'توافقی')}</span></div></div></article>`).join('');cards.querySelectorAll('.card').forEach((el,i)=>el.addEventListener('click',()=>showDetail(rows[i])));}
+function formatListingDetails(raw){if(!raw)return '';if(String(raw).startsWith('RGF1:')){try{const v=JSON.parse(String(raw).slice(5));const labels={area:'متراژ',yearBuilt:'سال ساخت',bedrooms:'تعداد اتاق خواب',floor:'طبقه',floors:'تعداد طبقات ساختمان',dealType:'نوع معامله',brandModel:'برند و مدل',mileage:'کارکرد',color:'رنگ',gearbox:'نوع گیربکس',bodyStatus:'وضعیت بدنه',insurance:'وضعیت بیمه'};return Object.entries(v).map(([k,val])=>labels[k]?labels[k]+' : '+val:'').filter(Boolean).join(' · ');}catch(_){return '';}}return raw;}
+function showDetail(x){document.getElementById('modalPhoto').src=x.image_url||'';document.getElementById('modalTitle').textContent=x.title||'';document.getElementById('modalType').textContent=(x.category==='estate'?'REAL ESTATE · املاک':'AUTOMOTIVE · خودرو')+(x.is_sold?' · فروخته شده':'');document.getElementById('modalMeta').textContent=[formatListingDetails(x.details),x.price||'توافقی'].filter(Boolean).join('  ·  ');document.getElementById('modalDescription').textContent=x.description||'برای دریافت اطلاعات بیشتر با مجموعه تماس بگیرید.';document.getElementById('detailModal').classList.add('open');document.body.style.overflow='hidden';}
+function render(kind='all'){const rows=listings.filter(x=>kind==='all'||x.category===kind);if(!rows.length){cards.innerHTML='<div class="empty">فعلاً آگهی‌ای برای نمایش ثبت نشده است.</div>';return;}cards.innerHTML=rows.map((x,i)=>`<article class="card reveal visible" data-index="${i}"><div class="photo">${x.image_url?`<img src="${esc(x.image_url)}" alt="${esc(x.title)}" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'">`: ''}<span class="tag">${x.category==='estate'?'املاک':'خودرو'}</span>${x.is_sold?'<span class="sold-badge">فروخته شد</span>':''}</div><div class="card-body"><h3>${esc(x.title)}</h3><div class="meta"><span>${esc(formatListingDetails(x.details)||'مشخصات بیشتر در صفحه آگهی')}</span><span class="price">${esc(x.price||'توافقی')}</span></div></div></article>`).join('');cards.querySelectorAll('.card').forEach((el,i)=>el.addEventListener('click',()=>showDetail(rows[i])));}
 async function load(){if(!supabaseClient){cards.innerHTML='<div class="empty">اتصال پایگاه داده تنظیم نشده است. لطفاً تنظیمات فعلی را بررسی کنید.</div>';return;}const {data,error}=await supabaseClient.from('listings').select('*').eq('is_published',true).order('created_at',{ascending:false});if(error){cards.innerHTML='<div class="empty">دریافت آگهی‌ها با خطا روبه‌رو شد. تنظیمات پایگاه داده را بررسی کنید.</div>';return;}listings=data||[];render();}
 document.querySelectorAll('.filter').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.filter').forEach(x=>x.classList.remove('active'));b.classList.add('active');render(b.dataset.kind);}));
 document.querySelectorAll('[data-jump]').forEach(a=>a.addEventListener('click',()=>{const k=a.dataset.jump;document.querySelectorAll('.filter').forEach(x=>x.classList.toggle('active',x.dataset.kind===k));render(k);}));
@@ -294,7 +295,21 @@ const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entr
  if(!form)return;
  const status=document.getElementById('publicSubmitStatus');
  const button=document.getElementById('publicSubmitBtn');
+ const extra=document.getElementById('publicExtraFields');
  const setStatus=t=>{status.textContent=t;};
+ const fieldSets={
+  estate:[['area','متراژ','مثلاً ۱۲۰ متر'],['yearBuilt','سال ساخت','مثلاً ۱۴۰۲'],['bedrooms','تعداد اتاق خواب','مثلاً ۲'],['floor','طبقه','مثلاً ۳'],['floors','تعداد طبقات ساختمان','مثلاً ۵'],['dealType','نوع معامله','مثلاً فروش یا رهن و اجاره']],
+  car:[['brandModel','برند و مدل','مثلاً پژو ۲۰۷'],['yearBuilt','سال ساخت','مثلاً ۱۴۰۲'],['mileage','کارکرد (کیلومتر)','مثلاً ۳۵۰۰۰'],['color','رنگ','مثلاً سفید'],['gearbox','نوع گیربکس','مثلاً اتوماتیک'],['bodyStatus','وضعیت بدنه','مثلاً بی‌رنگ'],['insurance','وضعیت بیمه','مثلاً ۸ ماه']]
+ };
+ function renderExtraFields(category,values={}){
+  extra.innerHTML=(fieldSets[category]||[]).map(([key,label,placeholder])=>`<div class="user-submit-field"><label for="public_${key}">${label}</label><input id="public_${key}" maxlength="100" placeholder="${placeholder}" value="${String(values[key]||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')}"></div>`).join('');
+ }
+ function collectExtraFields(category){
+  const values={};(fieldSets[category]||[]).forEach(([key])=>{const el=document.getElementById('public_'+key);if(el&&el.value.trim())values[key]=el.value.trim();});
+  return 'RGF1:'+JSON.stringify(values);
+ }
+ document.getElementById('publicCategory').addEventListener('change',e=>renderExtraFields(e.target.value));
+ renderExtraFields(document.getElementById('publicCategory').value);
  form.addEventListener('submit',async e=>{
   e.preventDefault();
   if(!supabaseClient){setStatus('ثبت آگهی در حال حاضر امکان‌پذیر نیست؛ لطفاً بعداً تلاش کنید.');return;}
@@ -313,7 +328,7 @@ const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entr
    const {error:uploadError}=await supabaseClient.storage.from('public-submissions').upload(imagePath,file,{upsert:false,contentType:file.type});
    if(uploadError)throw uploadError;
    const imageUrl=supabaseClient.storage.from('public-submissions').getPublicUrl(imagePath).data.publicUrl;
-   const payload={category:document.getElementById('publicCategory').value,title:document.getElementById('publicTitle').value.trim(),price:document.getElementById('publicPrice').value.trim(),details:document.getElementById('publicDetails').value.trim(),description:document.getElementById('publicDescription').value.trim(),contact_phone:phone,image_url:imageUrl,image_path:imagePath,status:'pending'};
+   const payload={category:document.getElementById('publicCategory').value,title:document.getElementById('publicTitle').value.trim(),price:document.getElementById('publicPrice').value.trim(),details:collectExtraFields(document.getElementById('publicCategory').value),description:document.getElementById('publicDescription').value.trim(),contact_phone:phone,image_url:imageUrl,image_path:imagePath,status:'pending'};
    const {error:insertError}=await supabaseClient.from('public_ad_submissions').insert(payload);
    if(insertError)throw insertError;
    form.reset();setStatus('آگهی شما با موفقیت ارسال شد و پس از بررسی مدیریت، در سایت منتشر خواهد شد.');
