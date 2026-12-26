@@ -3,6 +3,16 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Estedad:wght@400;500;600;700;800;900&family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{--gold:#c9a45c;--bg:#0b0b0c;--panel:#151517;--line:#303034;--muted:#aaa}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f7f4ed;font-family:"Estedad","Vazirmatn",Tahoma,sans-serif;line-height:1.8}.wrap{width:min(1050px,92%);margin:auto}header{border-bottom:1px solid var(--line);padding:17px 0}.brand{font:800 21px Arial;letter-spacing:1px;color:var(--gold);direction:ltr}.brand span{color:#fff}.top{display:flex;justify-content:space-between;align-items:center}.btn{background:var(--gold);color:#17130c;border:0;border-radius:7px;padding:9px 16px;font:700 13px "Estedad","Vazirmatn",sans-serif;cursor:pointer}.btn.secondary{background:transparent;color:#eee;border:1px solid #555}.btn.danger{background:#6e3030;color:#fff}.btn.sold{background:#285b42;color:#fff}.panel{max-width:680px;margin:45px auto;background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:25px}.hidden{display:none!important}h1{font-size:21px;margin:0 0 6px}p.sub{color:var(--muted);font-size:12px;margin:0 0 22px}label{display:block;font-size:13px;margin:13px 0 6px}input,textarea,select{width:100%;background:#0d0d0f;border:1px solid #3a3a3d;border-radius:8px;padding:11px;color:#fff;font:13px "Estedad","Vazirmatn",sans-serif;outline:none}input:focus,textarea:focus,select:focus{border-color:var(--gold)}textarea{min-height:90px;resize:vertical}.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:18px}.notice{padding:11px;border:1px solid #514127;border-radius:8px;color:#cbb98e;font-size:11px;margin-top:16px;line-height:2}.status{font-size:12px;color:#ddd;margin:10px 0}.list{display:grid;gap:10px;margin-top:20px}.item{border:1px solid var(--line);border-radius:9px;padding:12px;display:flex;justify-content:space-between;gap:12px;align-items:center}.item small{display:block;color:var(--muted)}.item-actions{display:flex;gap:7px;flex-wrap:wrap}.item-actions button{font-size:11px;padding:6px 10px}.checkline{display:flex;align-items:center;gap:9px;margin:14px 0;color:#eee;font-size:13px}.checkline input{width:auto;accent-color:var(--gold)}@media(max-width:600px){.row{grid-template-columns:1fr}.panel{padding:18px;margin:25px auto}.item{align-items:flex-start;flex-direction:column}}
+
+/* Added: review queue for public submissions */
+.submission-review{margin-top:30px;padding-top:22px;border-top:1px solid var(--line)}
+.submission-card{border:1px solid var(--line);border-radius:10px;padding:13px;margin-top:10px;display:grid;grid-template-columns:112px 1fr;gap:14px}
+.submission-card img{width:112px;height:90px;object-fit:cover;border-radius:7px;background:#090909}
+.submission-card small{display:block;color:var(--muted);font-size:12px}
+.submission-card .item-actions{margin-top:10px}
+.submission-phone{color:#e4c78f;font-weight:700;direction:ltr;display:inline-block}
+@media(max-width:600px){.submission-card{grid-template-columns:1fr}.submission-card img{width:100%;height:170px}}
+
 </style></head><body>
 <header><div class="wrap top"><div class="brand">RASTIN <span>GROUP</span></div><a href="index.html" class="btn secondary">مشاهده سایت</a></div></header>
 <main class="wrap">
@@ -19,7 +29,7 @@
 <label>تصویر آگهی</label><input id="photo" type="file" accept="image/*">
 <div class="row"><label class="checkline"><input id="published" type="checkbox" checked> انتشار در سایت</label><label class="checkline"><input id="sold" type="checkbox"> فروخته شده</label></div>
 <div class="actions"><button class="btn" type="submit" id="saveBtn">ثبت آگهی</button><button class="btn secondary" type="button" id="resetBtn">پاک کردن فرم</button></div></form>
-<div id="dashMsg" class="status"></div><h2 style="font-size:17px;margin-top:28px">آگهی‌های ثبت‌شده</h2><div id="listingList" class="list"></div></section>
+<div id="dashMsg" class="status"></div><h2 style="font-size:17px;margin-top:28px">آگهی‌های ثبت‌شده</h2><div id="listingList" class="list"></div><div class="submission-review"><h2 style="font-size:17px;margin:0">درخواست‌های «آگهی‌های شما»</h2><p class="sub">شماره تماس ثبت‌کنندگان فقط در این بخش برای مدیر نمایش داده می‌شود.</p><div id="submissionList" class="list"></div></div></section>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script>
 <script>
@@ -38,4 +48,53 @@ window.deleteListing=async id=>{if(!confirm('این آگهی حذف شود؟'))r
 $('listingForm').onsubmit=async e=>{e.preventDefault();if(!client||!currentUser)return;msg('dashMsg','در حال ذخیره آگهی…');let image_url=null,image_path=null;const old=window._listings?.find(x=>x.id===$('editId').value);if(old){image_url=old.image_url;image_path=old.image_path;}const file=$('photo').files[0];if(file){const ext=(file.name.split('.').pop()||'jpg').toLowerCase();image_path=`${currentUser.id}/${crypto.randomUUID()}.${ext}`;const {error:upErr}=await client.storage.from('listing-images').upload(image_path,file,{upsert:false,contentType:file.type});if(upErr){msg('dashMsg','بارگذاری تصویر ناموفق بود: '+upErr.message);return;}image_url=client.storage.from('listing-images').getPublicUrl(image_path).data.publicUrl;}
 const payload={category:$('category').value,title:$('title').value.trim(),description:$('description').value.trim(),details:$('details').value.trim(),price:$('price').value.trim(),image_url,image_path,is_published:$('published').checked,is_sold:$('sold').checked,created_by:currentUser.id};let result;if($('editId').value){result=await client.from('listings').update(payload).eq('id',$('editId').value);}else{result=await client.from('listings').insert(payload);}if(result.error){msg('dashMsg','ذخیره انجام نشد: '+result.error.message);return;}msg('dashMsg','آگهی با موفقیت ذخیره شد.');$('listingForm').reset();$('editId').value='';$('saveBtn').textContent='ثبت آگهی';$('published').checked=true;$('sold').checked=false;await loadListings();};
 $('resetBtn').onclick=()=>{$('listingForm').reset();$('editId').value='';$('saveBtn').textContent='ثبت آگهی';$('published').checked=true;$('sold').checked=false;};
+
+/* Added: review and approval of public ad submissions. Existing listing-management handlers are retained. */
+async function loadSubmissions(){
+ const target=$('submissionList');if(!target||!client)return;
+ const {data,error}=await client.from('public_ad_submissions').select('*').order('created_at',{ascending:false});
+ if(error){target.innerHTML='<div class="notice">دریافت درخواست‌ها انجام نشد. تنظیمات SQL بخش آگهی‌های شما را بررسی کنید.</div>';return;}
+ if(!data||!data.length){target.innerHTML='<div class="notice">هنوز درخواستی ثبت نشده است.</div>';return;}
+ target.innerHTML=data.map(x=>`<div class="submission-card"><div>${x.image_url?`<img src="${safe(x.image_url)}" alt="تصویر آگهی">`:''}</div><div><b>${safe(x.title)}</b><small>${x.category==='estate'?'املاک':'خودرو'} · ${safe(x.price||'توافقی')} · ${x.status==='pending'?'در انتظار بررسی':x.status==='approved'?'تأیید و منتشر شده':'رد شده'}</small><small>${safe(x.details||'')}</small><small>${safe(x.description||'')}</small><small>شماره تماس: <span class="submission-phone">${safe(x.contact_phone)}</span></small><div class="item-actions">${x.status==='pending'?`<button class="btn sold" onclick="approveSubmission('${x.id}')">تأیید و انتشار</button><button class="btn danger" onclick="rejectSubmission('${x.id}')">رد درخواست</button>`:''}<button class="btn secondary" onclick="deleteSubmission('${x.id}')">حذف درخواست</button></div></div></div>`).join('');
+ window._submissions=data;
+}
+const _loadListingsOriginal=loadListings;
+loadListings=async function(){await _loadListingsOriginal();await loadSubmissions();};
+window.approveSubmission=async id=>{
+ const x=window._submissions?.find(v=>v.id===id);if(!x||!currentUser)return;
+ if(!confirm('این آگهی تأیید و در سایت منتشر شود؟'))return;
+ msg('dashMsg','در حال انتشار آگهی ارسالی…');
+ let image_url=x.image_url||null,image_path=null;
+ if(x.image_path){
+  const {data:blob,error:downloadError}=await client.storage.from('public-submissions').download(x.image_path);
+  if(downloadError){msg('dashMsg','دریافت تصویر ناموفق بود: '+downloadError.message);return;}
+  const ext=x.image_path.split('.').pop()||'jpg';image_path=`${currentUser.id}/${crypto.randomUUID()}.${ext}`;
+  const {error:uploadError}=await client.storage.from('listing-images').upload(image_path,blob,{upsert:false,contentType:blob.type||'image/jpeg'});
+  if(uploadError){msg('dashMsg','انتقال تصویر به فضای آگهی‌ها ناموفق بود: '+uploadError.message);return;}
+  image_url=client.storage.from('listing-images').getPublicUrl(image_path).data.publicUrl;
+ }
+ const payload={category:x.category,title:x.title,description:x.description||'',details:x.details||'',price:x.price||'',image_url,image_path,is_published:true,is_sold:false,created_by:currentUser.id};
+ const {error:insertError}=await client.from('listings').insert(payload);
+ if(insertError){if(image_path)await client.storage.from('listing-images').remove([image_path]);msg('dashMsg','انتشار انجام نشد: '+insertError.message);return;}
+ const {error:updateError}=await client.from('public_ad_submissions').update({status:'approved',reviewed_at:new Date().toISOString()}).eq('id',id);
+ if(updateError){msg('dashMsg','آگهی منتشر شد، اما وضعیت درخواست به‌روزرسانی نشد: '+updateError.message);await loadSubmissions();return;}
+ if(x.image_path)await client.storage.from('public-submissions').remove([x.image_path]);
+ msg('dashMsg','آگهی با موفقیت تأیید و منتشر شد. شماره تماس ثبت‌کننده در سایت نمایش داده نمی‌شود.');
+ await loadListings();
+};
+window.rejectSubmission=async id=>{
+ if(!confirm('این درخواست رد شود؟'))return;
+ const {error}=await client.from('public_ad_submissions').update({status:'rejected',reviewed_at:new Date().toISOString()}).eq('id',id);
+ if(error){msg('dashMsg','رد درخواست انجام نشد: '+error.message);return;}
+ msg('dashMsg','درخواست رد شد.');await loadSubmissions();
+};
+window.deleteSubmission=async id=>{
+ if(!confirm('این درخواست حذف شود؟'))return;
+ const x=window._submissions?.find(v=>v.id===id);
+ const {error}=await client.from('public_ad_submissions').delete().eq('id',id);
+ if(error){msg('dashMsg','حذف درخواست انجام نشد: '+error.message);return;}
+ if(x?.image_path)await client.storage.from('public-submissions').remove([x.image_path]);
+ msg('dashMsg','درخواست حذف شد.');await loadSubmissions();
+};
+
 </script></body></html>
